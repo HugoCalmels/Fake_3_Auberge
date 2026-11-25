@@ -148,6 +148,12 @@ export default function BookingModal({
 
           <div className="px-4 py-3 sm:h-[640px] sm:overflow-hidden sm:px-6 sm:py-5">
             <div className="mx-auto w-full max-w-[860px] sm:h-full">
+              {step === 1 && availabilityError ? (
+                <div className="mb-4 rounded-[14px] border border-[#e6c8c8] bg-white px-4 py-3 text-[14px] text-[#8c3b3b]">
+                  {availabilityError}
+                </div>
+              ) : null}
+
               {step === 1 ? (
                 <BookingDateStep
                   visibleMonth={visibleMonth}

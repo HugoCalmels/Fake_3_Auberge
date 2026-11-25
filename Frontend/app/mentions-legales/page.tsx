@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "Mentions légales · Auberge du Fauxcalm",
   description:
     "Mentions légales, données personnelles et conditions de réservation du site de démonstration Auberge du Fauxcalm.",
+  alternates: { canonical: "/mentions-legales" },
 };
 
 // NB : globals.css neutralise les marges Tailwind sur <p> et <h*> ;

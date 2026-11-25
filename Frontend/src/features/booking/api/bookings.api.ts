@@ -94,22 +94,55 @@ export async function getBookingAvailability(
     endDate: params.endDate,
   });
 
-  const response = await fetch(
-    getApiUrl(`bookings/availability?${search.toString()}`),
-    {
-      method: "GET",
-      cache: "no-store",
-    },
-  );
+  const url = getApiUrl(`bookings/availability?${search.toString()}`);
+  const maxAttempts = 3;
+  let lastError: unknown;
 
-  if (!response.ok) {
-    throw await parseApiError(
-      response,
-      "Impossible de récupérer les disponibilités.",
-    );
+  // Lecture idempotente : on borne chaque tentative et on réessaie
+  // (requête perdue/bloquée, 5xx, 429) au lieu de charger indéfiniment.
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        cache: "no-store",
+        signal: controller.signal,
+      });
+
+      if (response.ok) {
+        return (await response.json()) as GetAvailabilityResponse;
+      }
+
+      const error = await parseApiError(
+        response,
+        "Impossible de récupérer les disponibilités.",
+      );
+      const retryable = response.status >= 500 || response.status === 429;
+      if (!retryable) throw error;
+      lastError = error;
+    } catch (error) {
+      if (!(error instanceof TypeError) && !isAbortError(error)) throw error;
+      lastError = error;
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (attempt < maxAttempts) {
+      await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+    }
   }
 
-  return response.json();
+  throw new Error(
+    lastError instanceof Error && !isAbortError(lastError) && !(lastError instanceof TypeError)
+      ? lastError.message
+      : "Le serveur met trop de temps à répondre. Veuillez réessayer.",
+  );
+}
+
+function isAbortError(error: unknown) {
+  return error instanceof DOMException && error.name === "AbortError";
 }
 
 export async function getPublicRoomTypes(): Promise<GetPublicRoomTypesResponse> {
