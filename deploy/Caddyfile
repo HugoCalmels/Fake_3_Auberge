@@ -1,3 +1,11 @@
+{
+	# Pas de HTTP/3 (QUIC/UDP) : certains réseaux et VPN laissent passer l'annonce
+	# mais perdent l'UDP, et la requête reste bloquée plusieurs secondes.
+	servers {
+		protocols h1 h2
+	}
+}
+
 {$API_DOMAIN} {
 	encode gzip
 	reverse_proxy api:3001

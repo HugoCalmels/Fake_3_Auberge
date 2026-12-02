@@ -98,11 +98,12 @@ export async function getBookingAvailability(
   const maxAttempts = 3;
   let lastError: unknown;
 
-  // Lecture idempotente : on borne chaque tentative et on réessaie
-  // (requête perdue/bloquée, 5xx, 429) au lieu de charger indéfiniment.
+  // Lecture idempotente : l'API répond en ~200 ms, donc une tentative qui dépasse
+  // 3 s est bloquée (connexion morte, réseau). On l'abandonne et on relance tout
+  // de suite une requête neuve plutôt que d'attendre.
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
+    const timeout = setTimeout(() => controller.abort(), 3000);
 
     try {
       const response = await fetch(url, {
@@ -129,7 +130,7 @@ export async function getBookingAvailability(
       clearTimeout(timeout);
     }
 
-    if (attempt < maxAttempts) {
+    if (attempt < maxAttempts && !isAbortError(lastError)) {
       await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
     }
   }
